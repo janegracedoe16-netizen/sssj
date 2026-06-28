@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SSSj Notes</title>
+
+  <!-- KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" crossorigin="anonymous" />
+  <link rel="stylesheet" href="lib/katex.min.css" onerror="this.remove()" />
+
+  <!-- ProseMirror -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prosemirror-view@1.33.7/style/prosemirror.css" crossorigin="anonymous" />
+
+  <!-- App styles -->
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+
+<!-- ===== TOP TOOLBAR ===== -->
+<div id="toolbar" role="toolbar" aria-label="Document toolbar">
+
+  <!-- Row 1: File Operations -->
+  <div class="toolbar-row" id="toolbar-row-file">
+    <div class="toolbar-group">
+      <button class="tb-btn" id="btn-new"     data-shortcut="Ctrl+N" data-hint="Create a new blank document. You will be prompted to save if there are unsaved changes.">New</button>
+      <button class="tb-btn" id="btn-open"    data-shortcut="Ctrl+O" data-hint="Open an existing .sssj file from your computer.">Open</button>
+      <button class="tb-btn" id="btn-save"    data-shortcut="Ctrl+S" data-hint="Save the current document as a .sssj file.">Save</button>
+      <button class="tb-btn" id="btn-saveas"  data-shortcut="" data-hint="Save a copy of this document under a new name.">Save As</button>
+      <div class="toolbar-dropdown-wrap">
+        <button class="tb-btn" id="btn-export" data-shortcut="" data-hint="Export the document as HTML, PDF, PNG image, or LaTeX (.tex).">Export ▾</button>
+        <div class="dropdown-menu" id="export-menu">
+          <button class="menu-item" data-export="html">Export as HTML</button>
+          <button class="menu-item" data-export="pdf">Export as PDF</button>
+          <button class="menu-item" data-export="png">Export as PNG</button>
+          <button class="menu-item" data-export="tex">Export as LaTeX (.tex)</button>
+          <button class="menu-item" data-export="sssj">Export as .sssj</button>
+        </div>
+      </div>
+      <button class="tb-btn" id="btn-print"   data-shortcut="Ctrl+P" data-hint="Print the document using the browser print dialog.">Print</button>
+    </div>
+  </div>
+
+  <!-- Row 2: Paragraph Style and Font Controls -->
+  <div class="toolbar-row" id="toolbar-row-para">
+    <div class="toolbar-group">
+      <select id="style-select" class="tb-select" data-hint="Set the paragraph style — Paragraph, Heading 1–3, Subheading, Title, Code block, Block quote, Preformatted.">
+        <option value="paragraph">Paragraph</option>
+        <option value="heading1">Heading 1</option>
+        <option value="heading2">Heading 2</option>
+        <option value="heading3">Heading 3</option>
+        <option value="subheading">Subheading</option>
+        <option value="title">Title</option>
+        <option value="code_block">Code block</option>
+        <option value="blockquote">Block quote</option>
+        <option value="preformatted">Preformatted</option>
+      </select>
+      <select id="font-family-select" class="tb-select" data-hint="Set the font — Arial, Times New Roman, Courier New, Georgia, Verdana.">
+        <option value="Arial">Arial</option>
+        <option value="Times New Roman">Times New Roman</option>
+        <option value="Courier New">Courier New</option>
+        <option value="Georgia">Georgia</option>
+        <option value="Verdana">Verdana</option>
+      </select>
+      <div class="font-size-wrap">
+        <input type="number" id="font-size-input" class="tb-input" value="12" min="8" max="72" data-hint="Set the font size in points. Click to type a value or use the arrows. Range: 8pt to 72pt." />
+        <span class="font-size-unit">pt</span>
+      </div>
+      <select id="line-spacing-select" class="tb-select" data-hint="Set line spacing — 1.0, 1.15, 1.5, 2.0, or Custom.">
+        <option value="1">1.0</option>
+        <option value="1.15" selected>1.15</option>
+        <option value="1.5">1.5</option>
+        <option value="2">2.0</option>
+        <option value="custom">Custom…</option>
+      </select>
+      <button class="tb-btn" id="btn-letter-spacing" data-hint="Adjust the space between characters. Opens a small slider popup.">Letter Spacing</button>
+    </div>
+  </div>
+
+  <!-- Row 3: Text Formatting -->
+  <div class="toolbar-row" id="toolbar-row-fmt">
+    <div class="toolbar-group">
+      <button class="tb-btn fmt-btn" id="btn-bold"          data-shortcut="Ctrl+B" data-hint="Bold — makes selected text heavier weight."><strong>B</strong></button>
+      <button class="tb-btn fmt-btn" id="btn-italic"        data-shortcut="Ctrl+I" data-hint="Italic — slants selected text."><em>I</em></button>
+      <button class="tb-btn fmt-btn" id="btn-underline"     data-shortcut="Ctrl+U" data-hint="Underline — adds a line beneath selected text."><u>U</u></button>
+      <button class="tb-btn fmt-btn" id="btn-strikethrough" data-shortcut="" data-hint="Strikethrough — draws a line through selected text."><s>S</s></button>
+      <button class="tb-btn fmt-btn" id="btn-superscript"   data-shortcut="" data-hint="Superscript — raises selected text above the line, smaller. Used for powers and footnotes.">X<sup>2</sup></button>
+      <button class="tb-btn fmt-btn" id="btn-subscript"     data-shortcut="" data-hint="Subscript — lowers selected text below the line, smaller. Used for chemical formulae and indices.">X<sub>2</sub></button>
+    </div>
+    <div class="toolbar-group">
+      <label class="tb-btn color-btn" id="btn-textcolor" title="Text colour" data-hint="Text colour — change the colour of the selected text. Click to open the colour picker.">
+        A <input type="color" id="text-color-input" value="#000000" />
+        <span class="color-swatch" id="text-color-swatch" style="background:#000000"></span>
+      </label>
+      <label class="tb-btn color-btn" id="btn-highlight" title="Highlight" data-hint="Highlight — add a background colour to the selected text. Click to open the colour picker.">
+        🖍 <input type="color" id="highlight-color-input" value="#FFFF00" />
+        <span class="color-swatch" id="highlight-color-swatch" style="background:#FFFF00"></span>
+      </label>
+      <button class="tb-btn" id="btn-clearfmt" data-hint="Clear all formatting — remove bold, italic, colour, and all other formatting from the selection.">✕ Clear</button>
+    </div>
+  </div>
+
+  <!-- Row 4: Alignment, Lists, Indent -->
+  <div class="toolbar-row" id="toolbar-row-align">
+    <div class="toolbar-group">
+      <button class="tb-btn" id="btn-align-left"   data-shortcut="Ctrl+L" data-hint="Align text to the left margin.">⬡L</button>
+      <button class="tb-btn" id="btn-align-center" data-shortcut="Ctrl+E" data-hint="Centre text between the margins.">⬡C</button>
+      <button class="tb-btn" id="btn-align-right"  data-shortcut="Ctrl+R" data-hint="Align text to the right margin.">⬡R</button>
+      <button class="tb-btn" id="btn-align-justify" data-shortcut="Ctrl+J" data-hint="Justify text — spread it evenly between both margins.">⬡J</button>
+    </div>
+    <div class="toolbar-group">
+      <button class="tb-btn" id="btn-indent"   data-shortcut="Tab"       data-hint="Increase indent — move the paragraph further from the left margin.">➔</button>
+      <button class="tb-btn" id="btn-outdent"  data-shortcut="Shift+Tab" data-hint="Decrease indent — move the paragraph closer to the left margin.">←</button>
+      <button class="tb-btn" id="btn-ul"       data-shortcut="" data-hint="Bulleted list — start or convert selection to an unordered list. Tab to create nested levels.">• List</button>
+      <button class="tb-btn" id="btn-ol"       data-shortcut="" data-hint="Numbered list — start or convert selection to an ordered list. Tab to create nested levels.">1. List</button>
+      <button class="tb-btn" id="btn-checklist" data-shortcut="" data-hint="Checklist — insert a to-do list with checkboxes. Click a checkbox to tick it.">☑ Check</button>
+      <button class="tb-btn" id="btn-hrule"    data-shortcut="" data-hint="Horizontal rule — insert a full-width dividing line.">— Rule</button>
+      <button class="tb-btn" id="btn-textdir"  data-shortcut="" data-hint="Text direction — toggle between left-to-right and right-to-left.">LTR/RTL</button>
+    </div>
+  </div>
+
+  <!-- Row 5: Insert Objects -->
+  <div class="toolbar-row" id="toolbar-row-insert">
+    <div class="toolbar-group">
+      <button class="tb-btn" id="btn-insert-table"   data-shortcut="Ctrl+Shift+T" data-hint="Insert a table. A dialog will ask for the number of rows, columns, and whether to include a header row.">Table</button>
+      <button class="tb-btn" id="btn-insert-image"   data-shortcut="Ctrl+Shift+I" data-hint="Insert an image. Accepted formats: PNG, JPG, JPEG, SVG, GIF, WEBP. Stored as base64 — no broken links.">Image</button>
+      <button class="tb-btn" id="btn-voice-memo"     data-hint="Record a voice memo and embed it as a playable clip in the document.">🎤 Voice</button>
+      <button class="tb-btn" id="btn-drawing"        data-hint="Activate drawing mode — draw freehand on a canvas layer over the document.">✏ Draw</button>
+      <button class="tb-btn" id="btn-page-break"     data-hint="Insert a manual page break at the cursor position.">⬛ Break</button>
+      <button class="tb-btn" id="btn-page-number"    data-hint="Insert a page number field at the cursor position."># Page</button>
+      <button class="tb-btn" id="btn-header-footer"  data-hint="Edit the document header or footer — add text, page numbers, or the date.">Header/Footer</button>
+    </div>
+  </div>
+
+  <!-- Row 6: Find, Zoom, View -->
+  <div class="toolbar-row" id="toolbar-row-view">
+    <div class="toolbar-group">
+      <button class="tb-btn" id="btn-find"         data-shortcut="Ctrl+F" data-hint="Find text — highlights all matches in the document. Press Enter to step through them.">🔍 Find</button>
+      <button class="tb-btn" id="btn-findreplace"  data-shortcut="Ctrl+H" data-hint="Find and replace — replace one instance or all instances of a word or phrase.">🔁 Replace</button>
+      <button class="tb-btn" id="btn-zoom-in"      data-shortcut="Ctrl+=" data-hint="Zoom in — make the document view larger. Does not affect print size.">🔎+</button>
+      <button class="tb-btn" id="btn-zoom-out"     data-shortcut="Ctrl+−" data-hint="Zoom out — make the document view smaller. Does not affect print size.">🔎−</button>
+      <button class="tb-btn" id="btn-focus-mode"   data-shortcut="F11"   data-hint="Focus mode — hide the toolbar for distraction-free writing. Press F11 or Esc to return.">⛶ Focus</button>
+      <button class="tb-btn" id="btn-dark-mode"    data-hint="Toggle dark mode — switch between light and dark editor themes.">🌙 Dark</button>
+      <button class="tb-btn" id="btn-outline-panel" data-hint="Document outline — show or hide the panel listing all headings. Click any heading to jump to it.">📋 Outline</button>
+      <button class="tb-btn" id="btn-spellcheck"   data-hint="Toggle spell check on or off. Uses the browser's built-in spell checker.">ABC✓ Spell</button>
+    </div>
+  </div>
+
+  <!-- Row 7: Math Group Buttons -->
+  <div class="toolbar-row" id="toolbar-row-math">
+    <div class="toolbar-group math-group-btns">
+      <span class="toolbar-label">Math:</span>
+      <button class="tb-btn math-group-btn" id="math-btn-ops"  data-group="ops"  data-shortcut="Ctrl+Shift+1" title="Operations"            data-hint="Insert mathematical operation symbols — addition, subtraction, fractions, roots, powers, factorials, and more.">Ops</button>
+      <button class="tb-btn math-group-btn" id="math-btn-misc" data-group="misc" data-shortcut="Ctrl+Shift+2" title="Miscellaneous"          data-hint="Insert comparison and logic symbols — equals, less than, greater than, equivalence, infinity, therefore, implies, and more.">Misc</button>
+      <button class="tb-btn math-group-btn" id="math-btn-fx"   data-group="fx"   data-shortcut="Ctrl+Shift+3" title="Functions &amp; Calculus"  data-hint="Insert function and calculus notation — derivatives, integrals, limits, composition, and dot notation.">f(x)</button>
+      <button class="tb-btn math-group-btn" id="math-btn-exp"  data-group="exp"  data-shortcut="Ctrl+Shift+4" title="Exponential &amp; Log"     data-hint="Insert exponential and logarithmic notation — eˣ, exp(x), logₐx, ln x, lg x.">exp</button>
+      <button class="tb-btn math-group-btn" id="math-btn-trig" data-group="trig" data-shortcut="Ctrl+Shift+5" title="Trigonometry"           data-hint="Insert trigonometric functions — sin, cos, tan, inverses, double angle formulae, compound angle formulae.">trig</button>
+      <button class="tb-btn math-group-btn" id="math-btn-set"  data-group="set"  data-shortcut="Ctrl+Shift+6" title="Set Notation"           data-hint="Insert set notation — membership, subsets, union, intersection, number sets, and interval notation.">{ }</button>
+      <button class="tb-btn math-group-btn" id="math-btn-vec"  data-group="vec"  data-shortcut="Ctrl+Shift+7" title="Vectors &amp; Matrices"    data-hint="Insert vector and matrix notation — bold vectors, unit vectors, dot and cross products, matrices, determinants.">vec</button>
+      <button class="tb-btn math-group-btn" id="math-btn-prob" data-group="prob" data-shortcut="Ctrl+Shift+8" title="Probability &amp; Statistics" data-hint="Insert probability and statistics notation — distributions, expectation, variance, population parameters, sample statistics.">P(X)</button>
+    </div>
+  </div>
+</div><!-- /toolbar -->
+
+<!-- ===== MAIN LAYOUT ===== -->
+<div id="main-layout">
+
+  <!-- Left panel: Document Outline -->
+  <aside id="outline-panel" class="panel" aria-label="Document outline">
+    <div class="panel-header">
+      <span>Outline</span>
+      <button id="outline-close" aria-label="Close outline">✕</button>
+    </div>
+    <div id="outline-list"></div>
+  </aside>
+
+  <!-- Editor area -->
+  <div id="editor-area">
+    <!-- Header zone -->
+    <div id="doc-header-zone" class="page-zone" contenteditable="false">
+      <div id="doc-header-content" contenteditable="true" data-placeholder="Header…"></div>
+    </div>
+
+    <!-- Editable document title -->
+    <div id="doc-title-wrap">
+      <input type="text" id="doc-title" value="Untitled Document" aria-label="Document title" />
+    </div>
+
+    <!-- A4 page -->
+    <div id="page-container">
+      <div id="page" role="main">
+        <div id="editor"></div>
+      </div>
+    </div>
+
+    <!-- Footer zone -->
+    <div id="doc-footer-zone" class="page-zone" contenteditable="false">
+      <div id="doc-footer-content" contenteditable="true" data-placeholder="Footer…"></div>
+    </div>
+  </div>
+
+</div><!-- /main-layout -->
+
+<!-- ===== DRAWING CANVAS LAYER ===== -->
+<canvas id="drawing-canvas"></canvas>
+
+<!-- ===== DRAWING TOOLBAR ===== -->
+<div id="drawing-toolbar" class="floating-panel" hidden>
+  <button class="draw-btn" id="draw-ballpoint"  data-hint="Ballpoint pen — thin, consistent stroke weight.">✏ Ball</button>
+  <button class="draw-btn" id="draw-fountain"   data-hint="Fountain pen — stroke width varies with speed, simulating pressure sensitivity.">🖊 Fount</button>
+  <button class="draw-btn" id="draw-brush"      data-hint="Brush pen — wide, tapered strokes.">🖌 Brush</button>
+  <button class="draw-btn" id="draw-marker"     data-hint="Marker — flat, opaque, thick strokes.">🖍 Mark</button>
+  <button class="draw-btn" id="draw-highlighter" data-hint="Highlighter — semi-transparent thick strokes for annotating text.">🟡 Hi-lt</button>
+  <button class="draw-btn" id="draw-erase-stroke" data-hint="Erase entire stroke — click a stroke to remove the whole thing.">◻ Erase∞</button>
+  <button class="draw-btn" id="draw-erase-pixel"  data-hint="Erase pixel by pixel — drag to erase parts of strokes.">✦ Erase·</button>
+  <button class="draw-btn" id="draw-lasso"      data-hint="Lasso select — draw around strokes to select them, then move, resize, rotate, or delete.">⬡ Lasso</button>
+  <button class="draw-btn" id="draw-ruler"      data-hint="Ruler tool — drag the ruler into position, then draw straight lines against its edge.">📏 Ruler</button>
+  <button class="draw-btn" id="draw-convert"    data-hint="Convert handwriting to text using the browser's handwriting recognition API where available.">T← Cvt</button>
+  <label class="draw-btn" id="draw-color-btn" title="Pen colour" data-hint="Pen colour — click to open the colour picker.">
+    🎨 <input type="color" id="draw-color-input" value="#222222" />
+  </label>
+  <div class="draw-slider-group">
+    <label for="draw-thickness">Size</label>
+    <input type="range" id="draw-thickness" min="0.5" max="20" step="0.5" value="2" data-hint="Stroke thickness — drag to set between 0.5px and 20px." />
+  </div>
+  <div class="draw-slider-group">
+    <label for="draw-opacity">Opacity</label>
+    <input type="range" id="draw-opacity" min="0.05" max="1" step="0.05" value="1" data-hint="Stroke opacity — drag to set from fully transparent to fully opaque." />
+  </div>
+  <button class="draw-btn" id="draw-layer-above" data-hint="Set drawing layer above text.">↑ Above</button>
+  <button class="draw-btn" id="draw-layer-below" data-hint="Set drawing layer below text.">↓ Below</button>
+  <button class="draw-btn" id="draw-exit"        data-hint="Exit drawing mode and return to text editing.">✕ Exit</button>
+</div>
+
+<!-- ===== MATH PALETTE ===== -->
+<div id="math-palette" class="floating-panel" hidden role="dialog" aria-label="Math symbol palette">
+  <div id="math-palette-header">
+    <span id="math-palette-title">Math Symbols</span>
+    <button id="math-palette-close" aria-label="Close palette">✕</button>
+  </div>
+  <div id="math-palette-symbols"></div>
+</div>
+
+<!-- ===== FIND BAR ===== -->
+<div id="find-bar" class="floating-panel" hidden role="search" aria-label="Find in document">
+  <input type="text" id="find-input" placeholder="Find…" aria-label="Search text" />
+  <button id="find-prev" aria-label="Previous match">▲</button>
+  <button id="find-next" aria-label="Next match">▼</button>
+  <span id="find-count"></span>
+  <button id="find-close">✕</button>
+</div>
+
+<!-- ===== FIND & REPLACE BAR ===== -->
+<div id="findreplace-bar" class="floating-panel" hidden role="dialog" aria-label="Find and replace">
+  <div class="fr-row">
+    <label>Find</label>
+    <input type="text" id="fr-find" placeholder="Find…" />
+  </div>
+  <div class="fr-row">
+    <label>Replace</label>
+    <input type="text" id="fr-replace" placeholder="Replace with…" />
+  </div>
+  <div class="fr-row">
+    <button id="fr-replace-one">Replace</button>
+    <button id="fr-replace-all">Replace All</button>
+    <button id="fr-close">✕</button>
+  </div>
+</div>
+
+<!-- ===== TABLE INSERT DIALOG ===== -->
+<div id="table-dialog" class="modal-overlay" hidden>
+  <div class="modal">
+    <h3>Insert Table</h3>
+    <label>Rows <input type="number" id="table-rows" value="3" min="1" max="50" /></label>
+    <label>Columns <input type="number" id="table-cols" value="3" min="1" max="20" /></label>
+    <label><input type="checkbox" id="table-header" checked /> Header row</label>
+    <div class="modal-btns">
+      <button id="table-insert-ok">Insert</button>
+      <button id="table-insert-cancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== HEADER/FOOTER DIALOG ===== -->
+<div id="hf-dialog" class="modal-overlay" hidden>
+  <div class="modal">
+    <h3>Header / Footer</h3>
+    <label>Header <input type="text" id="hf-header-input" /></label>
+    <label>Footer <input type="text" id="hf-footer-input" /></label>
+    <label><input type="checkbox" id="hf-pagenum" /> Include page number</label>
+    <label><input type="checkbox" id="hf-date" /> Include date</label>
+    <div class="modal-btns">
+      <button id="hf-ok">Apply</button>
+      <button id="hf-cancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== LETTER SPACING POPUP ===== -->
+<div id="letter-spacing-popup" class="popup-panel" hidden>
+  <label for="letter-spacing-range">Letter Spacing</label>
+  <input type="range" id="letter-spacing-range" min="-5" max="20" step="0.5" value="0" />
+  <span id="letter-spacing-val">0px</span>
+</div>
+
+<!-- ===== TABLE CONTEXT MENU ===== -->
+<div id="table-context-menu" class="context-menu" hidden>
+  <button data-action="row-above">+ Row above</button>
+  <button data-action="row-below">+ Row below</button>
+  <button data-action="col-left">+ Column left</button>
+  <button data-action="col-right">+ Column right</button>
+  <hr />
+  <button data-action="del-row">− Delete row</button>
+  <button data-action="del-col">− Delete column</button>
+  <hr />
+  <button data-action="merge">⊞ Merge cells</button>
+  <button data-action="split">⊟ Split cell</button>
+  <hr />
+  <button data-action="header-row">☰ Header row</button>
+  <button data-action="cell-color">🎨 Cell colour</button>
+  <button data-action="cell-border">□ Cell border</button>
+</div>
+
+<!-- ===== IMAGE TOOLBAR ===== -->
+<div id="image-toolbar" class="floating-panel" hidden>
+  <button data-img-action="bigger"      data-hint="Increase the image size.">↔ Bigger</button>
+  <button data-img-action="smaller"     data-hint="Decrease the image size.">↔ Smaller</button>
+  <button data-img-action="50pct"       data-hint="Set the image to 50% of the page width.">50%</button>
+  <button data-img-action="100pct"      data-hint="Set the image to 100% of the page width.">100%</button>
+  <button data-img-action="crop"        data-hint="Crop the image — enter pixel values for top, right, bottom, and left crop amounts.">✂ Crop</button>
+  <button data-img-action="rotate-l"    data-hint="Rotate the image 90° to the left.">↺ RotL</button>
+  <button data-img-action="rotate-r"    data-hint="Rotate the image 90° to the right.">↻ RotR</button>
+  <button data-img-action="angle"       data-hint="Rotate the image by an arbitrary angle — enter a value in degrees.">∠ Angle</button>
+  <button data-img-action="flip-h"      data-hint="Flip the image horizontally.">↔ Flip H</button>
+  <button data-img-action="flip-v"      data-hint="Flip the image vertically.">↕ Flip V</button>
+  <button data-img-action="float-left"  data-hint="Float the image to the left — text wraps around the right.">←□ Float L</button>
+  <button data-img-action="center"      data-hint="Centre the image — no text wrapping.">□↔ Centre</button>
+  <button data-img-action="float-right" data-hint="Float the image to the right — text wraps around the left.">□→ Float R</button>
+  <button data-img-action="inline"      data-hint="Place the image inline with the text flow.">□| Inline</button>
+  <button data-img-action="opacity"     data-hint="Adjust the image opacity using a slider.">💧 Opacity</button>
+  <button data-img-action="border"      data-hint="Add a border to the image — set colour and thickness.">□ Border</button>
+  <button data-img-action="caption"     data-hint="Add or edit a text caption displayed below the image.">T Caption</button>
+  <button data-img-action="alttext"     data-hint="Edit the alt text for screen reader accessibility.">Alt Alt</button>
+  <button data-img-action="delete"      data-hint="Delete the image from the document.">🗑 Delete</button>
+  <button data-img-action="replace"     data-hint="Replace the image with a different file, keeping its position and settings.">↩ Replace</button>
+</div>
+
+<!-- ===== VOICE RECORDING UI ===== -->
+<div id="voice-recording-panel" class="floating-panel" hidden>
+  <div id="voice-status">Ready to record</div>
+  <div id="voice-timer">0:00</div>
+  <button id="voice-start">● Record</button>
+  <button id="voice-stop" disabled>■ Stop</button>
+  <button id="voice-insert" disabled>Insert into document</button>
+  <button id="voice-cancel">Cancel</button>
+</div>
+
+<!-- ===== CUSTOM LINE SPACING DIALOG ===== -->
+<div id="linespacing-dialog" class="modal-overlay" hidden>
+  <div class="modal">
+    <h3>Custom Line Spacing</h3>
+    <label>Value <input type="number" id="linespacing-input" value="1.5" step="0.05" min="0.5" max="5" /></label>
+    <div class="modal-btns">
+      <button id="linespacing-ok">Apply</button>
+      <button id="linespacing-cancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== HINT BAR ===== -->
+<div id="hint-bar" aria-live="polite"></div>
+
+<!-- ===== STATUS BAR ===== -->
+<div id="status-bar">
+  <span id="status-filename">Untitled Document</span>
+  <span class="status-sep">|</span>
+  <span id="status-words">0 words</span>
+  <span class="status-sep">|</span>
+  <span id="status-chars">0 chars</span>
+  <span class="status-sep">|</span>
+  <span id="status-cursor">Ln 1, Col 1</span>
+  <span class="status-sep">|</span>
+  <span id="status-save">Not saved</span>
+  <span class="status-sep">|</span>
+  <span id="status-zoom">100%</span>
+</div>
+
+<!-- Tooltip element -->
+<div id="tooltip" role="tooltip" aria-hidden="true"></div>
+
+<!-- Hidden file inputs -->
+<input type="file" id="open-file-input" accept=".sssj" hidden />
+<input type="file" id="image-file-input" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" hidden />
+<input type="file" id="replace-image-input" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" hidden />
+
+<!-- ===== SCRIPTS ===== -->
+<!-- KaTeX -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+
+<!-- ProseMirror core UMD bundles -->
+<script src="https://cdn.jsdelivr.net/npm/prosemirror-model@1.21.3/dist/index.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/prosemirror-state@1.4.3/dist/index.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/prosemirror-view@1.33.7/dist/index.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/prosemirror-transform@1.9.0/dist/index.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/prosemirror-commands@1.5.2/dist/index.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/prosemirror-keymap@1.2.2/dist/index.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/prosemirror-history@1.3.2/dist/index.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/prosemirror-inputrules@1.4.0/dist/index.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/prosemirror-schema-list@1.3.0/dist/index.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/prosemirror-gapcursor@1.3.2/dist/index.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/prosemirror-tables@1.3.7/dist/index.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/prosemirror-dropcursor@1.8.1/dist/index.js" crossorigin="anonymous"></script>
+
+<!-- PDF export -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous"></script>
+
+<!-- App modules -->
+<script src="js/editor.js"></script>
+<script src="js/math.js"></script>
+<script src="js/toolbar.js"></script>
+<script src="js/drawing.js"></script>
+<script src="js/tables.js"></script>
+<script src="js/images.js"></script>
+<script src="js/files.js"></script>
+<script src="js/media.js"></script>
+<script src="js/layout.js"></script>
+
+</body>
+</html>
